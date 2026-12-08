@@ -58,3 +58,7 @@ $('resultsRefresh').onclick=()=>loadPublications();$('publicationsMore').onclick
 window.addEventListener('safety-report-submitted',()=>void loadStats());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void loadStats();});
 setInterval(()=>{if(!document.hidden)void loadStats();},60000);void loadStats();
+if(new URLSearchParams(location.search).get('view')==='results'){
+  selectTab(true);
+  if(location.hash==='#resultsTab') $('resultsTab').scrollIntoView({block:'start'});
+}

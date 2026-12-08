@@ -476,6 +476,8 @@ svg.ic * { stroke-linecap: round; stroke-linejoin: round; }
   <script src="supabase-config.js"></script>
   <script src="survey-config.js"></script>
   <link rel="stylesheet" href="assets/survey.css?v=20261109-1">
+  <link rel="stylesheet" href="assets/safetyon-files.css?v=20261208-1">
+  <script type="module" src="assets/notice-attachments.mjs?v=20261208-1"></script>
   <script>
 window.SAFETY_CONFIG = {
   branchName: "경기서부지사",
@@ -803,16 +805,18 @@ window.SAFETY_CONFIG = {
 
   function openNoticesModal() {
     const notices = Array.isArray(config.notices) ? config.notices : [];
-    const html = notices.length ? notices.map((notice) => `
+    const html = notices.length ? notices.map((notice, index) => `
       <article class="notice-item">
         <div class="notice-top">
           <span class="notice-badge ${escapeHtml(notice.type || "안내")}">${escapeHtml(notice.type || "안내")}</span>
           <h3>${escapeHtml(notice.title || "안전공지")}</h3>
         </div>
         
-        <p class="notice-content">${escapeHtml(notice.content || "세부내용이 없습니다.")}</p>
+        ${notice.content ? `<p class="notice-content">${escapeHtml(notice.content)}</p>` : notice.attachmentPath ? '' : '<p class="notice-content">세부내용이 없습니다.</p>'}
+        ${notice.attachmentPath ? `<div class="notice-attachment" data-notice-attachment="${index}"></div>` : ''}
       </article>`).join("") : "<p>등록된 안전이슈가 없습니다.</p>";
     openModal("오늘의 안전이슈", "안전공지", `<div class="notice-list">${html}</div>`);
+    window.SafetyNoticePreview?.render(elements.modalBody, notices);
   }
 
   function openBuildingGuideModal() {
@@ -958,6 +962,7 @@ window.SAFETY_CONFIG = {
   }
 
   function openModal(title, kicker, html) {
+    window.SafetyNoticePreview?.clear();
     lastFocusedElement = document.activeElement;
     elements.modalTitle.textContent = title;
     elements.modalKicker.textContent = kicker;
@@ -970,6 +975,7 @@ window.SAFETY_CONFIG = {
   }
 
   function closeModal(restoreFocus = true) {
+    window.SafetyNoticePreview?.clear();
     elements.modalBackdrop.hidden = true;
     document.body.style.overflow = "";
     if (restoreFocus && lastFocusedElement instanceof HTMLElement) lastFocusedElement.focus();
@@ -1036,6 +1042,7 @@ window.SAFETY_CONFIG = {
     client = window.supabase.createClient(settings.url, settings.publishableKey, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
     });
+    window.__safetyNoticePublicClient = () => client;
     loadRemoteSafetyData(false);
     subscribeRealtime();
     refreshTimer = setInterval(() => loadRemoteSafetyData(false), settings.refreshIntervalMs || 60000);
@@ -1099,7 +1106,8 @@ window.SAFETY_CONFIG = {
       .map(row => ({
         id: row.id, type: row.type || "안내", title: row.title || "안전공지",
         location: row.location || "", content: row.content || "",
-        publishStart: row.publish_start || "", publishEnd: row.publish_end || ""
+        publishStart: row.publish_start || "", publishEnd: row.publish_end || "",
+        attachmentPath: row.attachment_path || "", attachmentName: row.attachment_name || ""
       }));
     window.SAFETY_CONFIG.notices = notices;
     const badge = document.getElementById("noticeBadge");
@@ -1188,6 +1196,9 @@ window.SAFETY_CONFIG = {
         </a>
 
       <div class="header-actions" aria-label="빠른 기능">
+        <a class="safety-results-shortcut" href="report.html?view=results#resultsTab" aria-label="유해·위험요인 개선 결과 바로가기">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 14l2 2 4-4"/></svg><span>위험요인 개선 결과</span>
+        </a>
         <a class="so-survey-launch" id="safetySurveyLaunch" href="survey.html" hidden>만족도 조사</a>
         <button class="icon-button" id="searchFocusButton" type="button" aria-label="메뉴 검색">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.3-4.3m2.3-5.2a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z"/></svg>

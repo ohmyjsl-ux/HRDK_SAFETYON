@@ -1,7 +1,8 @@
+import {checkFile, uploadFile, RESULT_BUCKET, RESULT_MAX_BYTES} from './safetyon-files.mjs?v=20261208-1';
 import {escapeHtml as esc,koreanDate} from './report-core.mjs';
 const $=id=>document.getElementById(id);
 const sizeText=n=>Number(n)<1024*1024?`${Math.max(1,Math.round(Number(n)/1024))}KB`:`${(Number(n)/1024/1024).toFixed(1)}MB`;
-let rows=[],offset=0,loading=false,uploading=false,authVersion=0,uploadId=crypto.randomUUID();
+let rows=[],offset=0,loading=false,uploading=false,authVersion=0;
 const month=$('publicationMonth'),title=$('publicationTitle'),file=$('publicationFile'),message=$('publicationAdminMessage');
 month.value=koreanDate().slice(0,7);
 function note(text,bad=false){message.textContent=text;message.style.color=bad?'#b42318':'#526a86';message.hidden=false;}
@@ -39,21 +40,35 @@ async function load(append=false){
   catch(error){if(version===authVersion)note(error.message,true);}
   finally{loading=false;$('publicationRefresh').disabled=false;}
 }
-file.onchange=()=>{uploadId=crypto.randomUUID();};
 $('publicationForm').onsubmit=async e=>{
   e.preventDefault();if(uploading)return;const version=authVersion,selected=file.files?.[0];
   if(!month.value||!title.value.trim())return note('대상 월과 제목을 입력해 주세요.',true);
-  if(!selected||!selected.name.toLowerCase().endsWith('.pdf')||selected.size>8*1024*1024||!selected.size)return note('8MB 이하의 PDF 파일을 선택해 주세요.',true);
-  uploading=true;$('publicationUpload').disabled=true;note('PDF를 비공개로 등록하고 있습니다.');
+  const client=window.__safetyAdminBridge?.getClient();
+  if(!client)return note('관리자 로그인이 필요합니다.',true);
+  const fields=[month,title,file,$('publicationSummary')];
+  const details={p_title:title.value.trim(),p_month:month.value+'-01',p_summary:fields[3].value.trim()};
+  uploading=true;$('publicationUpload').disabled=true;fields.forEach(el=>el.disabled=true);
+  const id=crypto.randomUUID(),path=`${id}.pdf`;
+  let uploaded=false,registered=false;
   try{
-    const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(Error('PDF를 읽을 수 없습니다.'));reader.readAsDataURL(selected);});
+    const {mime}=await checkFile(selected,{pdfOnly:true,limit:RESULT_MAX_BYTES});
     if(version!==authVersion)return;
-    await call({action:'publication-upload',id:uploadId,title:title.value,reportMonth:month.value,summary:$('publicationSummary').value,fileBase64:data});
-    if(version!==authVersion)return;file.value='';uploadId=crypto.randomUUID();await load();note('비공개로 등록했습니다. PDF를 확인한 뒤 ‘공유용 PDF 게시’를 눌러 주세요.');
+    note('PDF를 비공개로 등록하고 있습니다.');
+    await uploadFile(client,RESULT_BUCKET,path,selected,mime); uploaded=true;
+    if(version!==authVersion)return;
+    const {error}=await client.rpc('safetyon_register_monthly_result',{p_id:id,...details});
+    if(error)throw error;
+    registered=true;
+    if(version!==authVersion)return;
+    file.value='';await load();note('비공개로 등록했습니다. PDF를 확인한 뒤 ‘공유용 PDF 게시’를 눌러 주세요.');
   }catch(error){if(version===authVersion)note(error.message,true);}
-  finally{uploading=false;$('publicationUpload').disabled=false;}
+  finally{
+    // After failed registration this removes unlinked objects only; RLS protects linked PDFs.
+    if(uploaded&&!registered)void client.storage.from(RESULT_BUCKET).remove([path]).catch(()=>{});
+    uploading=false;$('publicationUpload').disabled=false;fields.forEach(el=>el.disabled=false);
+  }
 };
 $('publicationRefresh').onclick=()=>load();$('publicationAdminMore').onclick=()=>load(true);
 window.addEventListener('safety-admin-ready',()=>load());
-window.addEventListener('safety-admin-logout',()=>{authVersion++;rows=[];offset=0;loading=false;$('publicationAdminList').replaceChildren();$('publicationLoadedCount').textContent='';$('publicationAdminMore').hidden=true;$('publicationForm').reset();file.value='';month.value=koreanDate().slice(0,7);uploadId=crypto.randomUUID();message.hidden=true;});
+window.addEventListener('safety-admin-logout',()=>{authVersion++;rows=[];offset=0;loading=false;$('publicationAdminList').replaceChildren();$('publicationLoadedCount').textContent='';$('publicationAdminMore').hidden=true;$('publicationForm').reset();file.value='';month.value=koreanDate().slice(0,7);message.hidden=true;});
 if(window.__safetyAdminBridge?.getClient())void load();

@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="assets/report.css?v=20261020-3">
   <script src="supabase-config.js"></script><script src="report-config.js"></script>
   <script type="module" src="assets/report.js?v=20261020-3"></script>
-  <script type="module" src="assets/report-public.js?v=20261020-3"></script>
+  <script type="module" src="assets/report-public.js?v=20261208-1"></script>
 </head>
 <body>
 <a class="skip" href="#reportForm">신고서 바로가기</a>
@@ -20,7 +20,7 @@
     </section>
     <p class="emergency">화재·구조·구급 등 긴급상황은 <a href="tel:119">119</a>로 신고해 주세요.</p>
     <div id="previewNotice" class="preview-note" hidden>화면 미리보기입니다. 사진 선택과 신고서 작성은 체험할 수 있으며, 실제 AI 분석과 접수는 연결 설정 후 이용할 수 있습니다.</div>
-    <div class="report-tabs" role="tablist" aria-label="안전신문고 메뉴"><button type="button" id="reportTab" role="tab" aria-controls="reportPanel" aria-selected="true">안전신문고 신고</button><button type="button" id="resultsTab" role="tab" aria-controls="resultsPanel" aria-selected="false" tabindex="-1">신고·개선결과</button></div>
+    <div class="report-tabs" role="tablist" aria-label="안전신문고 메뉴"><button type="button" id="reportTab" role="tab" aria-controls="reportPanel" aria-selected="true">안전신문고 신고</button><button type="button" id="resultsTab" role="tab" aria-controls="resultsPanel" aria-selected="false" tabindex="-1">유해·위험요인 개선 결과</button></div>
     <div id="reportPanel" role="tabpanel" aria-labelledby="reportTab">
 
     <section class="card photo-card" aria-labelledby="photoHeading">
@@ -55,7 +55,7 @@
     </form>
     <section class="card success" id="successView" tabindex="-1" hidden><span class="success-icon">✓</span><h2>안전신문고가 접수되었습니다</h2><p>안전한 일상을 위한 소중한 의견에 감사드립니다.</p><div class="receipt"><span>접수번호</span><strong id="receiptNumber"></strong></div><p class="help">접수번호를 기록해 주세요. 연락처를 남긴 경우 담당자가 추진 경과를 안내할 수 있습니다.</p><div class="photo-actions"><a class="button secondary" href="index.html">안전ON 홈</a><button class="button primary" type="button" id="newReport">새 신고 작성</button></div></section>
     </div>
-    <section id="resultsPanel" role="tabpanel" aria-labelledby="resultsTab" hidden><div class="card results-intro"><h2>월별 신고·개선결과</h2><p class="help">월별 신고와 개선결과를 확인할 수 있습니다. 공개된 PDF 자료만 표시합니다.</p><button id="resultsRefresh" type="button" class="button secondary">자료 새로고침</button></div><p id="resultsMessage" class="help" role="status"></p><div id="publicationsList"></div><button id="publicationsMore" class="button secondary full" type="button" hidden>이전 자료 더 보기</button></section>
+    <section id="resultsPanel" role="tabpanel" aria-labelledby="resultsTab" hidden><div class="card results-intro"><h2>월별 유해·위험요인 개선 결과</h2><p class="help">매월 확인한 위험요인과 개선 조치를 PDF로 볼 수 있습니다.</p><button id="resultsRefresh" type="button" class="button secondary">자료 새로고침</button></div><p id="resultsMessage" class="help" role="status"></p><div id="publicationsList"></div><button id="publicationsMore" class="button secondary full" type="button" hidden>이전 자료 더 보기</button></section>
     <footer><img src="images/지사로고.png" alt="한국산업인력공단 경기서부지사"><p>청사 안전관리에 협조해 주셔서 감사합니다!</p></footer>
   </main>
 </div>
